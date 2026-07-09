@@ -1,0 +1,1222 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>梦幻甜品工坊 🍩 Dreamy Dessert Studio</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts for Cute Style -->
+    <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Kosugi+Maru&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Kosugi Maru', 'ZCOOL KuaiLe', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(135deg, #ffe5ec 0%, #ffebf0 35%, #f0efff 70%, #e8f0fe 100%);
+            overflow-x: hidden;
+            user-select: none;
+            -webkit-user-select: none;
+        }
+
+        /* 蒸汽气泡背景 */
+        .bubble-bg {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 0;
+            pointer-events: none;
+        }
+
+        /* 卷轴滚动条 */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #ffeef2;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ffb3c6;
+            border-radius: 10px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #ff8fab;
+        }
+
+        /* 呼吸灯与摇摆动画 */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-10px) rotate(2deg); }
+        }
+        .cute-float {
+            animation: float 4s ease-in-out infinite;
+        }
+
+        @keyframes pulse-soft {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.03); }
+        }
+        .cute-pulse {
+            animation: pulse-soft 3s ease-in-out infinite;
+        }
+
+        @keyframes spin-slow {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .spin-magic {
+            animation: spin-slow 12s linear infinite;
+        }
+
+        /* 摇晃效果 (摇摇工序用) */
+        @keyframes shake-wild {
+            0%, 100% { transform: translate(0, 0) rotate(0deg); }
+            10% { transform: translate(-8px, -5px) rotate(-4deg); }
+            30% { transform: translate(6px, 8px) rotate(5deg); }
+            50% { transform: translate(-10px, 3px) rotate(-5deg); }
+            70% { transform: translate(8px, -6px) rotate(4deg); }
+            90% { transform: translate(-4px, 5px) rotate(-2deg); }
+        }
+        .shaking-effect {
+            animation: shake-wild 0.15s linear infinite;
+        }
+
+        /* 微波炉闪烁 (微波工序用) */
+        @keyframes micro-glow {
+            0%, 100% { background-color: rgba(253, 224, 71, 0.1); box-shadow: inset 0 0 20px rgba(253, 224, 71, 0.2); }
+            50% { background-color: rgba(253, 224, 71, 0.4); box-shadow: inset 0 0 50px rgba(253, 224, 71, 0.6); }
+        }
+        .micro-glowing {
+            animation: micro-glow 0.4s ease-in-out infinite;
+        }
+
+        /* 极光冷冻 */
+        @keyframes freeze-shimmer {
+            0%, 100% { filter: drop-shadow(0 0 5px #a5f3fc) saturate(1); }
+            50% { filter: drop-shadow(0 0 20px #38bdf8) saturate(1.5); }
+        }
+        .freezing-effect {
+            animation: freeze-shimmer 1.5s ease-in-out infinite;
+        }
+
+        /* 梦幻渐变边框 */
+        .fancy-border {
+            border: 4px solid #fff;
+            box-shadow: 0 10px 25px -5px rgba(255, 182, 193, 0.5), inset 0 2px 4px rgba(255, 255, 255, 0.8);
+        }
+
+        /* 甜品盘子透视 */
+        .plate-3d {
+            transform: rotateX(20deg);
+            transform-style: preserve-3d;
+        }
+
+        /* Q弹反馈动效 */
+        button, .gallery-card {
+            transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.2s ease;
+        }
+        button:active, .gallery-card:active {
+            transform: scale(0.93) translateY(2px) rotate(-1.5deg) !important;
+        }
+    </style>
+</head>
+<body class="relative min-h-screen pb-12">
+
+    <!-- 背景气泡 Canvas -->
+    <canvas id="bubbleCanvas" class="bubble-bg"></canvas>
+    <!-- 点击粒子 Canvas -->
+    <canvas id="particleCanvas" class="fixed top-0 left-0 w-full h-full pointer-events-none z-50"></canvas>
+
+    <!-- 顶部标题栏 -->
+    <header class="relative z-10 pt-6 px-4 text-center">
+        <div class="inline-block bg-white/80 backdrop-blur-md px-8 py-3 rounded-full fancy-border cute-pulse">
+            <h1 class="text-3xl md:text-4xl font-bold bg-gradient-to-r from-pink-500 via-purple-500 to-indigo-500 bg-clip-text text-transparent flex items-center justify-center gap-2">
+                <span>🧁</span> 梦幻甜品工坊 <span>🍩</span>
+            </h1>
+            <p class="text-xs md:text-sm text-pink-600 font-medium mt-1">混合底胚、工序、酱汁与点缀，定制专属你的奇妙甜点！</p>
+        </div>
+
+        <!-- 顶部功能小按钮 -->
+        <div class="absolute top-6 right-4 md:right-8 flex gap-2">
+            <button id="soundToggleBtn" onclick="toggleSound()" class="bg-white/90 hover:bg-white text-pink-500 p-3 rounded-full shadow-lg flex items-center justify-center border-2 border-pink-100" title="切换音效">
+                <span id="soundIcon" class="text-xl">🎵</span>
+            </button>
+            <button onclick="openGallery()" class="bg-white/90 hover:bg-white text-purple-600 px-4 py-2 rounded-full shadow-lg flex items-center justify-center gap-1 border-2 border-purple-100 font-bold text-sm">
+                <span>📖</span> <span>手账本</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- 游戏主舞台 -->
+    <main class="relative z-10 max-w-7xl mx-auto px-4 mt-6 grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
+        
+        <!-- 左侧：梦幻烘焙预览台 (占5格) -->
+        <section class="lg:col-span-5 flex flex-col justify-between bg-white/70 backdrop-blur-md rounded-3xl fancy-border p-6 relative overflow-hidden min-h-[480px]">
+            <!-- 魔法背景光晕 -->
+            <div id="glowCircle" class="absolute -top-12 -left-12 w-48 h-48 rounded-full bg-pink-300/20 blur-3xl pointer-events-none transition-all duration-1000"></div>
+            <div class="absolute -bottom-12 -right-12 w-48 h-48 rounded-full bg-purple-300/20 blur-3xl pointer-events-none"></div>
+
+            <!-- 工艺工序动态蒙层 (执行工艺时激活) -->
+            <div id="processOverlay" class="absolute inset-0 z-30 pointer-events-none opacity-0 flex flex-col items-center justify-center bg-transparent transition-all duration-300 rounded-2xl">
+                <!-- 动态变化的内容 -->
+                <div id="processVisual" class="text-8xl mb-4"></div>
+                <div id="processBarContainer" class="w-2/3 bg-white/80 h-4 rounded-full overflow-hidden border-2 border-pink-300 shadow-md">
+                    <div id="processProgressBar" class="bg-gradient-to-r from-pink-400 to-purple-500 h-full w-0 transition-all duration-100"></div>
+                </div>
+                <p id="processNameTag" class="text-white text-xl font-bold drop-shadow-md mt-2 bg-pink-500/80 px-4 py-1 rounded-full"></p>
+            </div>
+
+            <!-- 烘焙舞台标签 -->
+            <div class="flex justify-between items-center mb-4 relative z-10">
+                <span class="text-xs font-bold text-pink-500 bg-pink-100 px-3 py-1 rounded-full flex items-center gap-1">
+                    <span>✨</span> 当前创作空间
+                </span>
+                <button onclick="resetSweet()" class="text-xs font-bold text-gray-500 hover:text-red-500 bg-gray-100/80 hover:bg-red-50 px-3 py-1 rounded-full transition-colors">
+                    重置画板 🔄
+                </button>
+            </div>
+
+            <!-- 甜品中心：盘子与甜品 -->
+            <div class="flex-1 flex flex-col items-center justify-center relative my-6">
+                <!-- 甜品投影 -->
+                <div class="absolute bottom-6 w-52 h-6 bg-black/5 rounded-full blur-sm"></div>
+
+                <!-- 盘子 -->
+                <div class="plate-3d w-64 h-24 bg-gradient-to-b from-white to-pink-50 rounded-full border-b-8 border-pink-200/60 shadow-xl flex items-center justify-center relative">
+                    <div class="w-[90%] h-[90%] border-2 border-dashed border-pink-200/40 rounded-full"></div>
+                </div>
+
+                <!-- 悬浮在盘上的甜品容器 -->
+                <div id="sweetContainer" class="absolute bottom-10 flex items-center justify-center w-52 h-52 cute-float transition-all duration-300">
+                    <!-- 1. 酱汁涂抹层 -->
+                    <div id="sauceLayer" class="absolute inset-0 flex items-center justify-center pointer-events-none z-10 select-none opacity-0 transition-all duration-300"></div>
+
+                    <!-- 2. 底胚层 -->
+                    <div id="baseLayer" class="absolute inset-0 flex items-center justify-center text-[110px] select-none transition-transform duration-300 active:scale-110 drop-shadow-lg z-20">
+                        <span class="text-5xl opacity-20 text-pink-300">🧁</span>
+                    </div>
+
+                    <!-- 3. 点缀物层 -->
+                    <div id="toppingsLayer" class="absolute inset-0 pointer-events-none z-30 select-none"></div>
+
+                    <!-- 工序附加的特效环 -->
+                    <div id="magicHalo" class="absolute -inset-4 border-4 border-dashed border-yellow-300 rounded-full opacity-0 pointer-events-none z-0"></div>
+                </div>
+
+                <!-- 活性工艺标签 -->
+                <div id="activeProcessesTag" class="absolute bottom-0 flex flex-wrap gap-1 justify-center max-w-full px-2"></div>
+            </div>
+
+            <!-- 下方状态栏与制作按钮 -->
+            <div class="mt-2 space-y-3 relative z-10">
+                <div class="bg-pink-50/80 p-3 rounded-2xl border border-pink-100 text-xs text-pink-700 leading-relaxed">
+                    <div class="font-bold mb-1 flex items-center gap-1"><span>💡</span> 烘焙配方进度：</div>
+                    <span id="formulaSummary">请先选择甜品底胚，随后进行加工、淋酱并点缀！</span>
+                </div>
+
+                <!-- 制作出盘按钮 -->
+                <button onclick="serveDessert()" id="serveBtn" class="w-full bg-gradient-to-r from-pink-400 via-rose-400 to-purple-500 text-white font-bold py-3.5 px-6 rounded-2xl shadow-lg hover:shadow-xl hover:brightness-105 active:scale-[0.98] transition-all flex items-center justify-center gap-2 text-lg">
+                    <span>✨</span> 大功告成！端上餐桌 <span>🍽️</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- 右侧：创意配方控制台 (占7格) -->
+        <section class="lg:col-span-7 flex flex-col bg-white/70 backdrop-blur-md rounded-3xl fancy-border p-6">
+            
+            <!-- 分类选项卡 -->
+            <div class="flex border-b border-pink-100 gap-1 overflow-x-auto pb-1" id="tabBar">
+                <button onclick="switchTab('bases')" id="tab-bases" class="tab-btn px-4 py-2.5 rounded-t-2xl font-bold text-sm md:text-base whitespace-nowrap transition-all border-t-2 border-x-2 border-transparent text-gray-500 hover:text-pink-500">
+                    🍩 甜品底胚 (10)
+                </button>
+                <button onclick="switchTab('processes')" id="tab-processes" class="tab-btn px-4 py-2.5 rounded-t-2xl font-bold text-sm md:text-base whitespace-nowrap transition-all border-t-2 border-x-2 border-transparent text-gray-500 hover:text-pink-500">
+                    ⚡ 工艺工序 (8)
+                </button>
+                <button onclick="switchTab('sauces')" id="tab-sauces" class="tab-btn px-4 py-2.5 rounded-t-2xl font-bold text-sm md:text-base whitespace-nowrap transition-all border-t-2 border-x-2 border-transparent text-gray-500 hover:text-pink-500">
+                    🍯 淋洒酱汁 (8)
+                </button>
+                <button onclick="switchTab('toppings')" id="tab-toppings" class="tab-btn px-4 py-2.5 rounded-t-2xl font-bold text-sm md:text-base whitespace-nowrap transition-all border-t-2 border-x-2 border-transparent text-gray-500 hover:text-pink-500">
+                    🍒 精美点缀 (10)
+                </button>
+            </div>
+
+            <!-- 配料内容面板区 -->
+            <div class="flex-1 mt-6 overflow-y-auto max-h-[500px] pr-2">
+                <!-- 1. 甜品底胚面板 -->
+                <div id="panel-bases" class="tab-panel grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
+                <!-- 2. 工艺工序面板 -->
+                <div id="panel-processes" class="tab-panel hidden grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                <!-- 3. 淋洒酱汁面板 -->
+                <div id="panel-sauces" class="tab-panel hidden grid grid-cols-2 sm:grid-cols-4 gap-3"></div>
+                <!-- 4. 精美点缀面板 -->
+                <div id="panel-toppings" class="tab-panel hidden grid grid-cols-2 sm:grid-cols-5 gap-3"></div>
+            </div>
+
+            <!-- 底部操作提示 -->
+            <div class="mt-4 pt-4 border-t border-pink-100 flex items-center justify-between text-xs text-purple-400">
+                <span class="flex items-center gap-1"><span>🖐️</span> 小贴士：随意组合，可以进行多重加工与点缀重叠哦！</span>
+                <span id="selectedCounts">底胚: 0 | 工序: 0 | 酱汁: 0 | 点缀: 0</span>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 弹窗 1：品尝评价与出炉报告 -->
+    <div id="serveModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 px-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full fancy-border p-6 md:p-8 transform scale-90 transition-all duration-300 flex flex-col max-h-[90vh]">
+            <div class="text-center">
+                <h3 class="text-2xl font-bold bg-gradient-to-r from-amber-500 to-pink-500 bg-clip-text text-transparent flex items-center justify-center gap-1">
+                    🎉 甜品诞生啦！
+                </h3>
+                <p class="text-xs text-gray-400 mt-1">恭喜你解锁了新的烘焙配方！</p>
+            </div>
+
+            <!-- 出炉展示图 -->
+            <div class="my-6 bg-gradient-to-b from-amber-50/50 to-pink-50/50 rounded-2xl p-4 flex flex-col items-center justify-center relative overflow-hidden border border-pink-100">
+                <div id="modalPlate" class="relative w-40 h-40 flex items-center justify-center"></div>
+                <div class="mt-4 w-full max-w-xs relative">
+                    <input type="text" id="dessertNameInput" placeholder="给这件杰作起个可爱的名字..." class="w-full text-center bg-white border-2 border-pink-200 focus:border-pink-400 outline-none px-4 py-2 rounded-full font-bold text-pink-700 text-sm shadow-inner transition-colors">
+                    <span class="absolute right-3 top-2.5 text-xs opacity-50">✍️</span>
+                </div>
+            </div>
+
+            <!-- 萌宠客人的评分与寄语 -->
+            <div class="bg-purple-50/80 p-4 rounded-2xl border border-purple-100 flex gap-3 items-start">
+                <span id="customerAvatar" class="text-4xl p-2 bg-white rounded-2xl shadow-md flex items-center justify-center cute-float">🐱</span>
+                <div class="flex-1">
+                    <div class="flex items-center justify-between">
+                        <span id="customerName" class="font-bold text-purple-700 text-sm">挑剔的猫咪大厨</span>
+                        <div id="ratingStars" class="text-yellow-400 text-sm">⭐⭐⭐⭐⭐</div>
+                    </div>
+                    <p id="customerComment" class="text-xs text-purple-600/90 leading-relaxed mt-1 italic"></p>
+                </div>
+            </div>
+
+            <!-- 操作按钮 -->
+            <div class="grid grid-cols-2 gap-3 mt-6">
+                <button onclick="closeServeModal()" class="bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold py-3 rounded-xl transition-colors text-sm">
+                    继续创作 🧁
+                </button>
+                <button onclick="saveToBook()" class="bg-gradient-to-r from-pink-400 to-purple-500 text-white font-bold py-3 rounded-xl shadow-lg hover:shadow-xl transition-all hover:brightness-105 text-sm flex items-center justify-center gap-1">
+                    <span>💾</span> 收入手账本
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 弹窗 2：手账画册展示 -->
+    <div id="galleryModal" class="fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center opacity-0 pointer-events-none transition-all duration-300 px-4">
+        <div class="bg-white rounded-3xl max-w-4xl w-full fancy-border p-6 md:p-8 transform scale-90 transition-all duration-300 flex flex-col h-[85vh]">
+            <div class="flex justify-between items-center pb-4 border-b border-pink-100">
+                <h3 class="text-2xl font-bold text-purple-600 flex items-center gap-2">
+                    <span>📖</span> 我的梦幻甜品手账
+                </h3>
+                <button onclick="closeGallery()" class="text-gray-400 hover:text-gray-600 font-bold text-xl">✕</button>
+            </div>
+
+            <div id="galleryGrid" class="flex-1 overflow-y-auto my-6 grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-4 pr-1">
+                <!-- 空手账本状态 -->
+                <div id="emptyGallery" class="col-span-full flex flex-col items-center justify-center py-20 text-gray-400">
+                    <span class="text-6xl mb-4">📖</span>
+                    <p class="font-bold">你的甜品手账本目前空空如也哦~</p>
+                    <p class="text-xs mt-1 text-gray-300">快去工坊里制作并保存你设计的甜品吧！</p>
+                </div>
+            </div>
+
+            <div class="flex justify-between items-center pt-4 border-t border-pink-100 text-xs text-gray-400">
+                <span>画册保存在当前浏览器内存中</span>
+                <button onclick="clearGallery()" class="text-red-400 hover:text-red-600 transition-colors">清空手账本 🗑️</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 核心 JS 逻辑 -->
+    <script>
+        // 1. 数据定义：确保在 initPanels 执行前，所有基础数据和变量已完整声明
+        const BASES = [
+            { id: 'donut', name: '缤纷甜甜圈', emoji: '🍩' },
+            { id: 'waffle', name: '喵爪华夫饼', emoji: '🧇' },
+            { id: 'nutpie', name: '松果果仁派', emoji: '🥧' },
+            { id: 'cupcake', name: '云朵纸杯糕', emoji: '🧁' },
+            { id: 'taiyaki', name: '好运鲷鱼烧', emoji: '🐟' },
+            { id: 'crepe', name: '草莓千层雪', emoji: '🍰' },
+            { id: 'pudding', name: '焦糖弹弹布丁', emoji: '🍮' },
+            { id: 'toast', name: '软萌吐司片', emoji: '🍞' },
+            { id: 'croissant', name: '酥脆牛角包', emoji: '🥐' },
+            { id: 'icecream', name: '雪顶冰淇淋', emoji: '🍨' }
+        ];
+
+        const PROCESSES = [
+            { id: 'microwave', name: '能量微波', emoji: '⚡', actionName: '正在注入微波能量...', color: 'rgba(253, 224, 71, 0.4)', sound: 'micro' },
+            { id: 'shake', name: '梦幻摇摇', emoji: '🧋', actionName: '疯狂摇动，口感升级中...', color: 'rgba(244, 63, 94, 0.3)', sound: 'shake' },
+            { id: 'piping', name: '丝滑裱花', emoji: '🎀', actionName: '精美拉花，雕琢纹理中...', color: 'rgba(232, 121, 249, 0.3)', sound: 'piping' },
+            { id: 'freeze', name: '急速冷冻', emoji: '❄️', actionName: '极光封鲜，正在速冻中...', color: 'rgba(14, 165, 233, 0.3)', sound: 'freeze' },
+            { id: 'stir', name: '均匀搅拌', emoji: '🥣', actionName: '温柔搅拌，完全融合中...', color: 'rgba(20, 184, 166, 0.3)', sound: 'stir' },
+            { id: 'bake', name: '黄金烘烤', emoji: '🔥', actionName: '梅纳反应，黄金烘焙中...', color: 'rgba(249, 115, 22, 0.3)', sound: 'bake' },
+            { id: 'bubble', name: '气泡注入', emoji: '💨', actionName: '绵密气泡，深度注入中...', color: 'rgba(168, 85, 247, 0.3)', sound: 'bubble' },
+            { id: 'dusting', name: '魔法撒粉', emoji: '✨', actionName: '亮闪粉尘，正在洒落下...', color: 'rgba(250, 204, 21, 0.3)', sound: 'dusting' }
+        ];
+
+        const SAUCES = [
+            { id: 'caramel', name: '浓郁焦糖浆', emoji: '🍮', color: '#b45309' },
+            { id: 'coconut', name: '椰果小果粒', emoji: '🥥', color: '#e2e8f0' },
+            { id: 'sweetpotato', name: '梦幻紫薯泥', emoji: '🍠', color: '#7c3aed' },
+            { id: 'chocolate', name: '浓醇巧克力', emoji: '🍫', color: '#451a03' },
+            { id: 'cream', name: '香草厚乳霜', emoji: '🥛', color: '#fef08a' },
+            { id: 'strawberry', name: '甜心草莓酱', emoji: '🍓', color: '#f43f5e' },
+            { id: 'honey', name: '黄金洋槐蜜', emoji: '🍯', color: '#f59e0b' },
+            { id: 'matcha', name: '治愈抹茶酱', emoji: '🍵', color: '#15803d' }
+        ];
+
+        const TOPPINGS = [
+            { id: 'cherry', name: '亮晶晶樱桃', emoji: '🍒' },
+            { id: 'cookie', name: '熊仔小饼干', emoji: '🍪' },
+            { id: 'gummy', name: 'Q弹小软糖', emoji: '🍬' },
+            { id: 'nuts', name: '香脆坚果碎', emoji: '🌰' },
+            { id: 'peach', name: '水蜜桃果肉', emoji: '🍑' },
+            { id: 'strawberry', name: '新鲜草莓', emoji: '🍓' },
+            { id: 'chocochips', name: '巧克力碎', emoji: '🍫' },
+            { id: 'mint', name: '薄荷小绿叶', emoji: '🌿' },
+            { id: 'sprinkles', name: '彩色糖针', emoji: '🍡' },
+            { id: 'gold', name: '金箔小闪片', emoji: '🌟' }
+        ];
+
+        const CUSTOMERS = [
+            { name: "挑剔的猫咪大厨 🐱", avatar: "🐱", comments: ["喵！底胚和火候刚刚好，这个搭配深得朕心！", "喵呜~ 这太有创意了，简直是甜点界的艺术品！"] },
+            { name: "贪吃的兔兔小姐 🐰", avatar: "🐰", comments: ["天呐！亮晶晶和软糯的组合，狠狠地戳中我的少女心！", "呜咕呜咕，好吃到想把这一整个都打包带走呀！"] },
+            { name: "挑剔的胖柴先生 🐕", avatar: "🐕", comments: ["汪汪！这质感太有弹性了，柴柴我十分认可！", "很治愈的一道甜点，给柴柴带来了满分好心情。"] },
+            { name: "绅士熊掌柜 🐻", avatar: "🐻", comments: ["喔，极具创意的色彩搭配，很适合在我的午茶会中展示。", "层次感非常明显，这位甜品师前途无量！"] }
+        ];
+
+        // 2. 状态变量
+        let currentSweet = {
+            base: null,
+            processes: [],
+            sauces: [],
+            toppings: []
+        };
+        let isSoundEnabled = true;
+        let activeTab = 'bases';
+        let savedDesserts = JSON.parse(localStorage.getItem('myDessertsHandBook')) || [];
+
+        // 3. Web Audio 音效系统 (纯代码合成萌系声效)
+        let audioCtx = null;
+
+        function initAudio() {
+            if (!audioCtx) {
+                audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+            }
+        }
+
+        function playTone(freq, type, duration, gainStart, slideTo = null) {
+            if (!isSoundEnabled) return;
+            initAudio();
+            if (audioCtx.state === 'suspended') audioCtx.resume();
+
+            const osc = audioCtx.createOscillator();
+            const gainNode = audioCtx.createGain();
+
+            osc.type = type;
+            osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+            if (slideTo) {
+                osc.frequency.exponentialRampToValueAtTime(slideTo, audioCtx.currentTime + duration);
+            }
+
+            gainNode.gain.setValueAtTime(gainStart, audioCtx.currentTime);
+            gainNode.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+            osc.connect(gainNode);
+            gainNode.connect(audioCtx.destination);
+
+            osc.start();
+            osc.stop(audioCtx.currentTime + duration);
+        }
+
+        function soundClick() {
+            playTone(880, 'sine', 0.15, 0.3, 1200);
+        }
+
+        function soundSelectBase() {
+            playTone(330, 'triangle', 0.25, 0.5, 440);
+        }
+
+        function soundAddSauce() {
+            playTone(500, 'sine', 0.3, 0.4, 250);
+        }
+
+        function soundAddTopping() {
+            playTone(1500, 'sine', 0.25, 0.3, 2000);
+        }
+
+        function soundProcess(type) {
+            if (!isSoundEnabled) return;
+            initAudio();
+
+            if (type === 'micro') {
+                playTone(180, 'triangle', 0.8, 0.2);
+                setTimeout(() => playTone(2000, 'sine', 0.5, 0.5), 800);
+            } else if (type === 'shake') {
+                for (let i = 0; i < 5; i++) {
+                    setTimeout(() => playTone(120 + Math.random()*80, 'square', 0.05, 0.15), i * 150);
+                }
+            } else if (type === 'piping') {
+                playTone(600, 'sine', 0.5, 0.2, 850);
+            } else if (type === 'freeze') {
+                playTone(1200, 'sine', 0.8, 0.1, 400);
+            } else if (type === 'bake') {
+                playTone(150, 'sawtooth', 0.6, 0.1, 80);
+            } else {
+                playTone(600, 'sine', 0.6, 0.25, 1800);
+            }
+        }
+
+        function soundComplete() {
+            const freqs = [523.25, 659.25, 783.99, 1046.50];
+            freqs.forEach((f, idx) => {
+                setTimeout(() => {
+                    playTone(f, 'sine', 0.8, 0.25);
+                }, idx * 120);
+            });
+        }
+
+        function toggleSound() {
+            isSoundEnabled = !isSoundEnabled;
+            const icon = document.getElementById('soundIcon');
+            if (isSoundEnabled) {
+                icon.innerText = "🎵";
+                soundClick();
+            } else {
+                icon.innerText = "🔇";
+            }
+        }
+
+        // 4. 背景气泡 Canvas 动画
+        const bCanvas = document.getElementById('bubbleCanvas');
+        const bCtx = bCanvas.getContext('2d');
+        let bubbles = [];
+
+        function resizeBubbleCanvas() {
+            bCanvas.width = window.innerWidth;
+            bCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeBubbleCanvas);
+        resizeBubbleCanvas();
+
+        class Bubble {
+            constructor() {
+                this.reset();
+                this.y = Math.random() * bCanvas.height;
+            }
+            reset() {
+                this.x = Math.random() * bCanvas.width;
+                this.y = bCanvas.height + 20;
+                this.radius = Math.random() * 15 + 5;
+                this.speed = Math.random() * 0.8 + 0.3;
+                this.opacity = Math.random() * 0.3 + 0.1;
+                this.wiggle = Math.random() * 2 - 1;
+                this.wiggleSpeed = Math.random() * 0.02 + 0.01;
+                this.wiggleTimer = 0;
+            }
+            update() {
+                this.y -= this.speed;
+                this.wiggleTimer += this.wiggleSpeed;
+                this.x += Math.sin(this.wiggleTimer) * 0.3;
+                if (this.y < -20) {
+                    this.reset();
+                }
+            }
+            draw() {
+                bCtx.beginPath();
+                bCtx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                bCtx.fillStyle = `rgba(255, 182, 193, ${this.opacity})`;
+                bCtx.fill();
+                bCtx.beginPath();
+                bCtx.arc(this.x - this.radius/3, this.y - this.radius/3, this.radius/4, 0, Math.PI * 2);
+                bCtx.fillStyle = 'rgba(255, 255, 255, 0.6)';
+                bCtx.fill();
+            }
+        }
+
+        for (let i = 0; i < 25; i++) {
+            bubbles.push(new Bubble());
+        }
+
+        function animateBubbles() {
+            bCtx.clearRect(0, 0, bCanvas.width, bCanvas.height);
+            bubbles.forEach(b => {
+                b.update();
+                b.draw();
+            });
+            requestAnimationFrame(animateBubbles);
+        }
+        animateBubbles();
+
+        // 5. 彩虹星星与爱心粒子点击特效 Canvas (升级超萌Q弹版)
+        const pCanvas = document.getElementById('particleCanvas');
+        const pCtx = pCanvas.getContext('2d');
+        let particles = [];
+        let clickRings = [];
+
+        const CUTE_EMOJIS = ['💖', '✨', '🌸', '🍬', '🍭', '🧸', '🎀', '🐾', '🌟', '🧁'];
+
+        function resizeParticleCanvas() {
+            pCanvas.width = window.innerWidth;
+            pCanvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeParticleCanvas);
+        resizeParticleCanvas();
+
+        class ClickRing {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.radius = 2;
+                this.maxRadius = Math.random() * 20 + 35;
+                this.alpha = 1;
+                this.decay = 0.03;
+                const colors = ['#fecdd3', '#fde047', '#a5f3fc', '#f5d0fe', '#bbf7d0'];
+                this.color = colors[Math.floor(Math.random() * colors.length)];
+            }
+            update() {
+                this.radius += (this.maxRadius - this.radius) * 0.12;
+                this.alpha -= this.decay;
+            }
+            draw() {
+                pCtx.save();
+                pCtx.globalAlpha = this.alpha;
+                pCtx.beginPath();
+                pCtx.arc(this.x, this.y, this.radius, 0, Math.PI * 2);
+                pCtx.strokeStyle = this.color;
+                pCtx.lineWidth = 4;
+                pCtx.shadowBlur = 10;
+                pCtx.shadowColor = this.color;
+                pCtx.stroke();
+                pCtx.restore();
+            }
+        }
+
+        class Particle {
+            constructor(x, y, type, emoji = '') {
+                this.x = x;
+                this.y = y;
+                this.type = type;
+                this.emoji = emoji;
+                this.size = Math.random() * 14 + 10;
+                this.angle = Math.random() * Math.PI * 2;
+                this.speed = Math.random() * 6 + 3;
+                this.vx = Math.cos(this.angle) * this.speed;
+                this.vy = Math.sin(this.angle) * this.speed - 3;
+                this.gravity = 0.18;
+                this.bounce = 0.3 + Math.random() * 0.2;
+                this.rotation = Math.random() * Math.PI * 2;
+                this.rotationSpeed = (Math.random() - 0.5) * 0.15;
+                this.alpha = 1;
+                this.decay = Math.random() * 0.015 + 0.01;
+                
+                const hues = [350, 330, 280, 190, 45, 140];
+                this.color = `hsla(${hues[Math.floor(Math.random() * hues.length)]}, 100%, 80%, `;
+            }
+
+            update() {
+                this.x += this.vx;
+                this.y += this.vy;
+                this.vy += this.gravity;
+                this.rotation += this.rotationSpeed;
+                this.alpha -= this.decay;
+
+                const ground = window.innerHeight - 10;
+                if (this.y > ground && this.vy > 0) {
+                    this.y = ground;
+                    this.vy = -this.vy * this.bounce;
+                    this.vx *= 0.8;
+                }
+            }
+
+            draw() {
+                pCtx.save();
+                pCtx.translate(this.x, this.y);
+                pCtx.rotate(this.rotation);
+                pCtx.globalAlpha = this.alpha;
+                pCtx.shadowBlur = 6;
+                pCtx.shadowColor = 'rgba(255, 192, 203, 0.5)';
+
+                if (this.type === 'emoji') {
+                    pCtx.font = `${this.size * 1.3}px Arial`;
+                    pCtx.textAlign = 'center';
+                    pCtx.textBaseline = 'middle';
+                    pCtx.fillText(this.emoji, 0, 0);
+                } else if (this.type === 'star') {
+                    pCtx.fillStyle = this.color + '1)';
+                    pCtx.beginPath();
+                    for (let i = 0; i < 5; i++) {
+                        pCtx.lineTo(Math.cos((18 + i * 72) * Math.PI / 180) * this.size, -Math.sin((18 + i * 72) * Math.PI / 180) * this.size);
+                        pCtx.lineTo(Math.cos((54 + i * 72) * Math.PI / 180) * (this.size/1.8), -Math.sin((54 + i * 72) * Math.PI / 180) * (this.size/1.8));
+                    }
+                    pCtx.closePath();
+                    pCtx.fill();
+                } else {
+                    pCtx.fillStyle = this.color + '1)';
+                    pCtx.beginPath();
+                    pCtx.moveTo(0, this.size / 4);
+                    pCtx.bezierCurveTo(-this.size/2, -this.size/2, -this.size, this.size/3, 0, this.size);
+                    pCtx.bezierCurveTo(this.size, this.size/3, this.size/2, -this.size/2, 0, this.size/4);
+                    pCtx.closePath();
+                    pCtx.fill();
+                }
+                pCtx.restore();
+            }
+        }
+
+        window.addEventListener('click', (e) => {
+            if (e.target.closest('button') || e.target.closest('input')) return;
+            soundClick();
+            createParticles(e.clientX, e.clientY);
+        });
+
+        function createParticles(x, y) {
+            clickRings.push(new ClickRing(x, y));
+            const count = 15;
+            for (let i = 0; i < count; i++) {
+                const rand = Math.random();
+                let type = 'star';
+                let emoji = '';
+                
+                if (rand < 0.35) {
+                    type = 'emoji';
+                    emoji = CUTE_EMOJIS[Math.floor(Math.random() * CUTE_EMOJIS.length)];
+                } else if (rand < 0.7) {
+                    type = 'heart';
+                }
+                particles.push(new Particle(x, y, type, emoji));
+            }
+        }
+
+        function animateParticles() {
+            pCtx.clearRect(0, 0, pCanvas.width, pCanvas.height);
+            clickRings = clickRings.filter(r => r.alpha > 0);
+            clickRings.forEach(r => {
+                r.update();
+                r.draw();
+            });
+
+            particles = particles.filter(p => p.alpha > 0);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateParticles);
+        }
+        animateParticles();
+
+        // 6. UI 面板渲染与页签切换
+        function initPanels() {
+            // 渲染底胚
+            const basesGrid = document.getElementById('panel-bases');
+            basesGrid.innerHTML = BASES.map(item => `
+                <button onclick="selectBase('${item.id}')" id="btn-base-${item.id}" class="group relative bg-white/90 hover:bg-white p-4 rounded-2xl flex flex-col items-center border-2 border-pink-100 hover:border-pink-300 transition-all shadow-sm hover:shadow-md">
+                    <span class="text-5xl group-hover:scale-110 transition-transform duration-300 drop-shadow-md mb-2 cute-float">${item.emoji}</span>
+                    <span class="text-xs font-bold text-gray-700">${item.name}</span>
+                    <div class="absolute inset-0 bg-pink-400/5 opacity-0 group-active:opacity-100 rounded-2xl transition-opacity"></div>
+                </button>
+            `).join('');
+
+            // 渲染工序
+            const procGrid = document.getElementById('panel-processes');
+            procGrid.innerHTML = PROCESSES.map(item => `
+                <button onclick="runProcess('${item.id}')" id="btn-proc-${item.id}" class="group relative bg-white/90 hover:bg-amber-50 p-4 rounded-2xl flex flex-col items-center border-2 border-amber-100 hover:border-amber-300 transition-all shadow-sm hover:shadow-md">
+                    <span class="text-4xl group-hover:rotate-12 transition-transform duration-300 mb-2">${item.emoji}</span>
+                    <span class="text-xs font-bold text-amber-700">${item.name}</span>
+                </button>
+            `).join('');
+
+            // 渲染酱汁
+            const sauceGrid = document.getElementById('panel-sauces');
+            sauceGrid.innerHTML = SAUCES.map(item => `
+                <button onclick="toggleSauce('${item.id}')" id="btn-sauce-${item.id}" class="group relative bg-white/90 hover:bg-purple-50 p-4 rounded-2xl flex flex-col items-center border-2 border-purple-100 hover:border-purple-300 transition-all shadow-sm hover:shadow-md">
+                    <span class="text-4xl group-hover:scale-110 transition-transform duration-300 mb-2 relative z-10">${item.emoji}</span>
+                    <span class="text-xs font-bold text-purple-700 relative z-10">${item.name}</span>
+                    <div class="absolute bottom-2 left-1/2 -translate-x-1/2 w-6 h-1.5 rounded-full" style="background-color: ${item.color};"></div>
+                </button>
+            `).join('');
+
+            // 渲染点缀
+            const topGrid = document.getElementById('panel-toppings');
+            topGrid.innerHTML = TOPPINGS.map(item => `
+                <button onclick="addTopping('${item.id}')" class="group relative bg-white/90 hover:bg-rose-50 p-4 rounded-2xl flex flex-col items-center border-2 border-rose-100 hover:border-rose-300 transition-all shadow-sm hover:shadow-md">
+                    <span class="text-4xl group-hover:scale-110 transition-transform duration-300 mb-2">${item.emoji}</span>
+                    <span class="text-xs font-bold text-rose-700">${item.name}</span>
+                </button>
+            `).join('');
+
+            updateTabStyles();
+        }
+
+        function switchTab(tabId) {
+            soundClick();
+            activeTab = tabId;
+            document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+            document.getElementById(`panel-${tabId}`).classList.remove('hidden');
+            updateTabStyles();
+        }
+
+        function updateTabStyles() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                const btnId = btn.id.replace('tab-', '');
+                if (btnId === activeTab) {
+                    btn.classList.add('bg-white', 'text-pink-500', 'border-pink-300');
+                    btn.classList.remove('text-gray-500');
+                } else {
+                    btn.classList.remove('bg-white', 'text-pink-500', 'border-pink-300');
+                    btn.classList.add('text-gray-500');
+                }
+            });
+        }
+
+        // 7. 烘焙核心逻辑 (底胚、工序、酱汁、点缀的配置与叠加)
+
+        // 7.1 底胚选择 (单选)
+        function selectBase(baseId) {
+            soundSelectBase();
+            currentSweet.base = baseId;
+            
+            BASES.forEach(b => {
+                const btn = document.getElementById(`btn-base-${b.id}`);
+                if (b.id === baseId) {
+                    btn.classList.add('bg-pink-100/50', 'border-pink-400', 'ring-2', 'ring-pink-200');
+                } else {
+                    btn.classList.remove('bg-pink-100/50', 'border-pink-400', 'ring-2', 'ring-pink-200');
+                }
+            });
+
+            const selected = BASES.find(b => b.id === baseId);
+            const baseLayer = document.getElementById('baseLayer');
+            baseLayer.innerHTML = `<span class="cute-pulse text-[110px]">${selected.emoji}</span>`;
+            
+            baseLayer.classList.add('scale-125');
+            setTimeout(() => baseLayer.classList.remove('scale-125'), 200);
+
+            updateSummary();
+        }
+
+        // 7.2 执行工艺工序 (支持多次运行/叠加效果)
+        function runProcess(procId) {
+            if (!currentSweet.base) {
+                alertModal("请先选择一个甜品底胚哦！🧁");
+                return;
+            }
+
+            const proc = PROCESSES.find(p => p.id === procId);
+            soundProcess(proc.sound);
+
+            if (!currentSweet.processes.includes(procId)) {
+                currentSweet.processes.push(procId);
+            }
+
+            const overlay = document.getElementById('processOverlay');
+            const visual = document.getElementById('processVisual');
+            const bar = document.getElementById('processProgressBar');
+            const tag = document.getElementById('processNameTag');
+            const container = document.getElementById('sweetContainer');
+            const halo = document.getElementById('magicHalo');
+
+            visual.innerText = proc.emoji;
+            tag.innerText = proc.actionName;
+            overlay.style.backgroundColor = proc.color;
+            overlay.classList.remove('opacity-0');
+            overlay.classList.add('opacity-100');
+            bar.style.width = '0%';
+
+            if (procId === 'shake') {
+                container.classList.add('shaking-effect');
+            } else if (procId === 'freeze') {
+                container.classList.add('freezing-effect');
+                halo.classList.add('animate-ping');
+            } else if (procId === 'microwave') {
+                overlay.classList.add('micro-glowing');
+            } else if (procId === 'piping') {
+                halo.classList.add('border-purple-300', 'opacity-80', 'spin-magic');
+            }
+
+            let progress = 0;
+            const interval = setInterval(() => {
+                progress += 5;
+                bar.style.width = `${progress}%`;
+                if (progress >= 100) {
+                    clearInterval(interval);
+                    overlay.classList.remove('opacity-100');
+                    overlay.classList.add('opacity-0');
+                    container.classList.remove('shaking-effect', 'freezing-effect');
+                    overlay.classList.remove('micro-glowing');
+                    halo.className = "absolute -inset-4 border-4 border-dashed border-yellow-300 rounded-full opacity-0 pointer-events-none z-0";
+                    updateSummary();
+                }
+            }, 50);
+        }
+
+        // 7.3 涂抹酱汁 (支持多选)
+        function toggleSauce(sauceId) {
+            if (!currentSweet.base) {
+                alertModal("请先选择一个底胚才可以淋酱汁哦！🍨");
+                return;
+            }
+
+            soundAddSauce();
+
+            const index = currentSweet.sauces.indexOf(sauceId);
+            const btn = document.getElementById(`btn-sauce-${sauceId}`);
+
+            if (index === -1) {
+                currentSweet.sauces.push(sauceId);
+                btn.classList.add('bg-purple-100/50', 'border-purple-400', 'ring-2', 'ring-purple-200');
+            } else {
+                currentSweet.sauces.splice(index, 1);
+                btn.classList.remove('bg-purple-100/50', 'border-purple-400', 'ring-2', 'ring-purple-200');
+            }
+
+            renderSauces();
+            updateSummary();
+        }
+
+        function renderSauces() {
+            const sauceLayer = document.getElementById('sauceLayer');
+            if (currentSweet.sauces.length === 0) {
+                sauceLayer.classList.remove('opacity-100');
+                sauceLayer.classList.add('opacity-0');
+                sauceLayer.innerHTML = '';
+                return;
+            }
+
+            sauceLayer.classList.remove('opacity-0');
+            sauceLayer.classList.add('opacity-100');
+
+            let svgMarkup = `<svg class="w-44 h-44 drop-shadow-md" viewBox="0 0 100 100">`;
+            currentSweet.sauces.forEach((sauceId, idx) => {
+                const sauce = SAUCES.find(s => s.id === sauceId);
+                const offset = idx * 10;
+                svgMarkup += `
+                    <path d="M 10,${45 + offset} Q 30,${30 + offset} 50,${45 + offset} T 90,${45 + offset} L 90,90 Q 50,95 10,90 Z" 
+                          fill="${sauce.color}" 
+                          opacity="0.85" 
+                          filter="drop-shadow(0px 2px 2px rgba(0,0,0,0.15))" />
+                `;
+            });
+            svgMarkup += `</svg>`;
+            sauceLayer.innerHTML = svgMarkup;
+        }
+
+        // 7.4 添加精美点缀 (可多次点击添加/累积)
+        function addTopping(toppingId) {
+            if (!currentSweet.base) {
+                alertModal("请先选择甜品底胚再添加精美装饰吧！🍒");
+                return;
+            }
+
+            soundAddTopping();
+            const topping = TOPPINGS.find(t => t.id === toppingId);
+            const angle = Math.random() * Math.PI * 2;
+            const radius = Math.random() * 45 + 10;
+            const x = Math.cos(angle) * radius + 100;
+            const y = Math.sin(angle) * radius + 90;
+
+            const newTop = {
+                id: toppingId,
+                emoji: topping.emoji,
+                x: x,
+                y: y,
+                uid: Date.now() + Math.random()
+            };
+
+            currentSweet.toppings.push(newTop);
+            renderToppings();
+            updateSummary();
+        }
+
+        function renderToppings() {
+            const layer = document.getElementById('toppingsLayer');
+            layer.innerHTML = currentSweet.toppings.map(item => `
+                <div class="absolute cursor-pointer select-none transition-transform active:scale-125"
+                     style="left: ${item.x}px; top: ${item.y}px; transform: translate(-50%, -50%); z-index: 35;"
+                     onclick="removeSingleTopping('${item.uid}', event)"
+                     title="点击清除这个小装饰">
+                    <span class="text-3xl drop-shadow-md select-none block hover:scale-110 active:scale-90 transition-transform">${item.emoji}</span>
+                </div>
+            `).join('');
+        }
+
+        function removeSingleTopping(uid, event) {
+            event.stopPropagation();
+            soundClick();
+            currentSweet.toppings = currentSweet.toppings.filter(t => t.uid != uid);
+            renderToppings();
+            updateSummary();
+        }
+
+        // 8. 实时文字摘要与重置
+        function updateSummary() {
+            const countBases = currentSweet.base ? 1 : 0;
+            const countProcs = currentSweet.processes.length;
+            const countSauces = currentSweet.sauces.length;
+            const countToppings = currentSweet.toppings.length;
+
+            document.getElementById('selectedCounts').innerText = 
+                `底胚: ${countBases} | 工序: ${countProcs} | 酱汁: ${countSauces} | 点缀: ${countToppings}`;
+
+            const descText = document.getElementById('formulaSummary');
+            if (!currentSweet.base) {
+                descText.innerHTML = "请先选择甜品底胚，随后进行加工、淋酱并点缀！";
+                return;
+            }
+
+            const baseObj = BASES.find(b => b.id === currentSweet.base);
+            let procsStr = currentSweet.processes.map(p => PROCESSES.find(pr => pr.id === p).name).join(' ➜ ');
+            let saucesStr = currentSweet.sauces.map(s => SAUCES.find(sa => sa.id === s).name).join(' 与 ');
+            let toppingsStr = Array.from(new Set(currentSweet.toppings.map(t => t.emoji))).join(' ');
+
+            let msg = `这是一道基于 <b>${baseObj.name}</b> 的创意甜点`;
+            if (procsStr) msg += `，历经了 <b>${procsStr}</b> 的匠心工序`;
+            if (saucesStr) msg += `，裹挟着 <b>${saucesStr}</b> 淋汁的甜蜜`;
+            if (toppingsStr) msg += `，最后轻巧地点缀了 <b>${toppingsStr}</b> 等元素`;
+            msg += `。极其美味！`;
+
+            descText.innerHTML = msg;
+        }
+
+        function resetSweet() {
+            soundClick();
+            currentSweet = { base: null, processes: [], sauces: [], toppings: [] };
+
+            document.querySelectorAll('#panel-bases button, #panel-sauces button').forEach(btn => {
+                btn.className = btn.className.replace(/bg-pink-100\/50|border-pink-400|ring-2|ring-pink-200|bg-purple-100\/50|border-purple-400|ring-purple-200/g, '');
+            });
+
+            document.getElementById('baseLayer').innerHTML = `<span class="text-5xl opacity-20 text-pink-300">🧁</span>`;
+            document.getElementById('sauceLayer').innerHTML = '';
+            document.getElementById('toppingsLayer').innerHTML = '';
+            document.getElementById('activeProcessesTag').innerHTML = '';
+
+            updateSummary();
+        }
+
+        // 9. 出炉呈现与智能评审系统 (Serve System)
+        function serveDessert() {
+            if (!currentSweet.base) {
+                alertModal("还没有选择底胚呢，快去选择好底胚再来烤制出炉吧！🍩");
+                return;
+            }
+
+            soundComplete();
+
+            const modalPlate = document.getElementById('modalPlate');
+            modalPlate.innerHTML = '';
+
+            const sweetClone = document.getElementById('sweetContainer').cloneNode(true);
+            sweetClone.className = "relative w-40 h-40 flex items-center justify-center pointer-events-none scale-100";
+            sweetClone.style.transform = 'none';
+            modalPlate.appendChild(sweetClone);
+
+            const baseObj = BASES.find(b => b.id === currentSweet.base);
+            const randomAdjectives = ["七彩梦幻", "啵啵蜜意", "元气满满", "奶油星空", "冬日物语", "多巴胺", "午后轻吻"];
+            const randomAdj = randomAdjectives[Math.floor(Math.random() * randomAdjectives.length)];
+            document.getElementById('dessertNameInput').value = `${randomAdj}${baseObj.name}`;
+
+            const customer = CUSTOMERS[Math.floor(Math.random() * CUSTOMERS.length)];
+            document.getElementById('customerAvatar').innerText = customer.avatar;
+            document.getElementById('customerName').innerText = customer.name;
+            
+            let finalStars = 3;
+            if (currentSweet.processes.length > 0) finalStars++;
+            if (currentSweet.sauces.length > 0) finalStars++;
+            if (currentSweet.toppings.length > 3) finalStars++;
+            finalStars = Math.min(5, finalStars);
+
+            document.getElementById('ratingStars').innerText = "⭐".repeat(finalStars);
+            
+            const comment = customer.comments[Math.floor(Math.random() * customer.comments.length)];
+            document.getElementById('customerComment').innerText = `“${comment}”`;
+
+            const modal = document.getElementById('serveModal');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('.transform').classList.remove('scale-90');
+        }
+
+        function closeServeModal() {
+            soundClick();
+            const modal = document.getElementById('serveModal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('.transform').classList.add('scale-90');
+        }
+
+        function saveToBook() {
+            soundClick();
+            const inputVal = document.getElementById('dessertNameInput').value.trim() || "未命名精美甜品";
+
+            const record = {
+                id: Date.now(),
+                name: inputVal,
+                base: currentSweet.base,
+                processes: [...currentSweet.processes],
+                sauces: [...currentSweet.sauces],
+                toppings: JSON.parse(JSON.stringify(currentSweet.toppings)),
+                date: new Date().toLocaleDateString()
+            };
+
+            savedDesserts.unshift(record);
+            localStorage.setItem('myDessertsHandBook', JSON.stringify(savedDesserts));
+
+            alertModal("🎉 成功收藏至手账画册！");
+            closeServeModal();
+        }
+
+        // 10. 手账画册管理
+        function openGallery() {
+            soundClick();
+            const modal = document.getElementById('galleryModal');
+            modal.classList.remove('opacity-0', 'pointer-events-none');
+            modal.querySelector('.transform').classList.remove('scale-90');
+            renderGallery();
+        }
+
+        function closeGallery() {
+            soundClick();
+            const modal = document.getElementById('galleryModal');
+            modal.classList.add('opacity-0', 'pointer-events-none');
+            modal.querySelector('.transform').classList.add('scale-90');
+        }
+
+        function renderGallery() {
+            const grid = document.getElementById('galleryGrid');
+            const empty = document.getElementById('emptyGallery');
+
+            if (savedDesserts.length === 0) {
+                empty.classList.remove('hidden');
+                grid.querySelectorAll('.gallery-card').forEach(c => c.remove());
+                return;
+            }
+
+            empty.classList.add('hidden');
+            grid.querySelectorAll('.gallery-card').forEach(c => c.remove());
+
+            savedDesserts.forEach(item => {
+                const card = document.createElement('div');
+                card.className = "gallery-card bg-pink-50/40 border border-pink-100 rounded-2xl p-4 flex flex-col justify-between items-center relative overflow-hidden shadow-sm hover:shadow-md transition-shadow";
+                
+                const deleteBtn = document.createElement('button');
+                deleteBtn.className = "absolute top-2 right-2 text-gray-300 hover:text-red-500 text-sm font-bold transition-colors";
+                deleteBtn.innerHTML = "✕";
+                deleteBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    deleteHandBookRecord(item.id);
+                };
+                card.appendChild(deleteBtn);
+
+                const sweetContainer = document.createElement('div');
+                sweetContainer.className = "relative w-28 h-28 flex items-center justify-center select-none mb-3 pointer-events-none";
+
+                const baseObj = BASES.find(b => b.id === item.base);
+                const bSpan = document.createElement('span');
+                bSpan.className = "absolute inset-0 flex items-center justify-center text-7xl select-none z-20 drop-shadow-md";
+                bSpan.innerText = baseObj ? baseObj.emoji : "🧁";
+                sweetContainer.appendChild(bSpan);
+
+                if (item.sauces && item.sauces.length > 0) {
+                    const sDiv = document.createElement('div');
+                    sDiv.className = "absolute inset-0 flex items-center justify-center z-10 select-none";
+                    let svg = `<svg class="w-24 h-24" viewBox="0 0 100 100">`;
+                    item.sauces.forEach((sauceId, idx) => {
+                        const sauce = SAUCES.find(s => s.id === sauceId);
+                        if (sauce) {
+                            const offset = idx * 10;
+                            svg += `<path d="M 10,${45 + offset} Q 30,${30 + offset} 50,${45 + offset} T 90,${45 + offset} L 90,90 Q 50,95 10,90 Z" fill="${sauce.color}" opacity="0.85" />`;
+                        }
+                    });
+                    svg += `</svg>`;
+                    sDiv.innerHTML = svg;
+                    sweetContainer.appendChild(sDiv);
+                }
+
+                if (item.toppings && item.toppings.length > 0) {
+                    const tDiv = document.createElement('div');
+                    tDiv.className = "absolute inset-0 z-30 pointer-events-none";
+                    item.toppings.forEach(top => {
+                        const scaleX = (top.x / 208) * 112;
+                        const scaleY = (top.y / 208) * 112;
+                        tDiv.innerHTML += `
+                            <div class="absolute" style="left: ${scaleX}px; top: ${scaleY}px; transform: translate(-50%, -50%);">
+                                <span class="text-xl drop-shadow-sm">${top.emoji}</span>
+                            </div>
+                        `;
+                    });
+                    sweetContainer.appendChild(tDiv);
+                }
+
+                card.appendChild(sweetContainer);
+
+                const infoDiv = document.createElement('div');
+                infoDiv.className = "w-full text-center";
+                infoDiv.innerHTML = `
+                    <h4 class="font-bold text-pink-700 text-sm truncate px-2">${item.name}</h4>
+                    <p class="text-[10px] text-gray-400 mt-1">创作日期: ${item.date}</p>
+                `;
+                card.appendChild(infoDiv);
+
+                grid.appendChild(card);
+            });
+        }
+
+        function deleteHandBookRecord(id) {
+            soundClick();
+            savedDesserts = savedDesserts.filter(d => d.id !== id);
+            localStorage.setItem('myDessertsHandBook', JSON.stringify(savedDesserts));
+            renderGallery();
+        }
+
+        function clearGallery() {
+            if (confirm("确定要清空你辛苦收集的所有美味甜品手账吗？QAQ")) {
+                soundClick();
+                savedDesserts = [];
+                localStorage.setItem('myDessertsHandBook', JSON.stringify(savedDesserts));
+                renderGallery();
+            }
+        }
+
+        // 11. 自定义温馨提示弹窗
+        function alertModal(message) {
+            soundClick();
+            const wrapper = document.createElement('div');
+            wrapper.className = "fixed inset-0 bg-black/30 backdrop-blur-sm z-50 flex items-center justify-center transition-opacity duration-300";
+            wrapper.innerHTML = `
+                <div class="bg-white rounded-2xl p-6 max-w-sm w-full border-4 border-pink-100 text-center shadow-2xl transform scale-95 transition-transform duration-300">
+                    <span class="text-4xl">🍬</span>
+                    <p class="font-bold text-gray-700 mt-3 text-sm leading-relaxed">${message}</p>
+                    <button class="mt-4 bg-gradient-to-r from-pink-400 to-purple-400 text-white text-xs font-bold py-2 px-6 rounded-full shadow hover:brightness-105 active:scale-95 transition-all">
+                        好哒 🌸
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(wrapper);
+            
+            setTimeout(() => wrapper.querySelector('.transform').classList.remove('scale-95'), 10);
+
+            const closeAlert = () => {
+                soundClick();
+                wrapper.classList.add('opacity-0');
+                setTimeout(() => wrapper.remove(), 300);
+            };
+
+            wrapper.querySelector('button').onclick = closeAlert;
+            wrapper.onclick = (e) => {
+                if (e.target === wrapper) closeAlert();
+            };
+        }
+
+        // ==========================================
+        // 初始化运行
+        // ==========================================
+        window.onload = function() {
+            initPanels();
+        };
+    </script>
+</body>
+</html>
